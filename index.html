@@ -3,43 +3,127 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GMS Ometa</title>
+<title>GMS (Ometa)</title>
 <style>
-body { font-family: Arial; text-align: center; padding: 20px; background: #f5f5f5; }
-h1 { color: #1a73e8; }
-button { background: #1a73e8; color: white; border: none; padding: 15px 30px; border-radius: 10px; font-size: 16px; margin: 10px; }
-.card { background: white; padding: 20px; border-radius: 12px; margin: 10px 0; text-align: left; }
-#main { display: none; }
+body{background:#0a0a0f;color:#fff;font-family:Arial;margin:0;padding:10px}
+h1{text-align:center;color:#00ff88}
+.box{background:#16161f;padding:12px;border-radius:10px;margin:10px 0}
+button{padding:10px 15px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+.start{background:#00ff88}.stop{background:#ff3b3b;color:#fff}
+.pair{padding:10px;background:#22222e;margin:5px 0;border-radius:8px;display:flex;justify-content:space-between;cursor:pointer}
+.pair.active{border:2px solid #00ff88}
+.tf button{background:#22222e;color:#fff;margin:3px}
+.tf button.active{background:#00ff88;color:#000}
+input{padding:10px;width:90%;border-radius:8px;border:none;margin:5px 0}
+.signal-buy{color:#00ff88}.signal-sell{color:#ff3b3b}
 </style>
 </head>
 <body>
 
-<div id="welcome">
-<h1>GMS Ometa</h1>
-<p>Welcome to GMS Ometa Platform</p>
-<button onclick="startApp()">Get Started</button>
+<h1>GMS (Ometa)</h1>
+
+<!-- PAGE 1 : DASHBOARD -->
+<div class="box">
+<h2>📊 Dashboard - <span id="currentPair">XAUUSD</span> - <span id="currentTF">5m</span></h2>
+<div class="tf">
+<button onclick="setTF('1m',this)">1m</button>
+<button onclick="setTF('5m',this)" class="active">5m</button>
+<button onclick="setTF('15m',this)">15m</button>
+<button onclick="setTF('30m',this)">30m</button>
+<button onclick="setTF('1h',this)">1h</button>
+<button onclick="setTF('1d',this)">1d</button>
+</div>
+<div style="height:280px;background:#000;border-radius:10px;display:flex;align-items:center;justify-content:center" id="chartBox">
+<span id="chartText">XAUUSD - 5m Chart Loading...</span>
+</div>
+<h3 id="signal">Signal: WAIT</h3>
+<p id="signalDetail">ENTRY: - | SL: - | TP1: - | TP2: -</p>
 </div>
 
-<div id="main">
-<h1>GMS Ometa Dashboard</h1>
-<p>Welcome back, Dannyga! You are inside the app now.</p>
-<div class="card"><h3>📚 Students</h3><p>Manage students, view list</p><button onclick="alert('Students page coming soon!')">Open</button></div>
-<div class="card"><h3>👨‍🏫 Teachers</h3><p>Manage teachers</p><button onclick="alert('Teachers page coming soon!')">Open</button></div>
-<div class="card"><h3>💰 Fees / Payments</h3><p>Check payments</p><button onclick="alert('Payments page coming soon!')">Open</button></div>
-<div class="card"><h3>📊 Results</h3><p>View results</p><button onclick="alert('Results page coming soon!')">Open</button></div>
-<button onclick="goBack()">Back</button>
+<!-- ALL FOREX PAIRS -->
+<div class="box">
+<h2>💱 All Forex Pairs</h2>
+<div id="pairs"></div>
+</div>
+
+<!-- PAGE 2 : BOT -->
+<div class="box">
+<h2>🤖 Bot Control</h2>
+<p>Mode: <select id="mode"><option>Demo</option><option>Real</option></select></p>
+<p>Amount: <input id="amount" value="1" type="number"></p>
+<p>Duration: 5 Minutes</p>
+<button class="start" onclick="startBot()">START BOT</button>
+<button class="stop" onclick="stopBot()">STOP BOT</button>
+<p id="botStatus">Bot: OFF</p>
+<p>Profit: $<span id="profit">0</span> | Win: <span id="win">0</span> | Loss: <span id="loss">0</span></p>
+</div>
+
+<!-- PAGE 3 : TELEGRAM SIGNAL PREVIEW -->
+<div class="box">
+<h2>📩 Telegram Signal</h2>
+<pre id="tgMsg">🔴 SELL: XAUUSD
+🏁 ENTRY: 7391.5
+🚫 SL: 7394.5
+❗ TP1: 7387.0
+‼️ TP2: 7384.2</pre>
+<button onclick="copyTG()">Copy Signal</button>
+</div>
+
+<!-- PAGE 4 : WALLET -->
+<div class="box">
+<h2>💰 Wallet</h2>
+<p>Balance Demo: $<span id="balDemo">10000</span></p>
+<p>Balance Real: $<span id="balReal">0</span></p>
+<h3>Deposit - Min $5 Max $1000</h3>
+<input id="depAmt" type="number" placeholder="Enter $5 - $1000">
+<button class="start" onclick="deposit()">Deposit</button>
+<h3>Withdraw - Min $5 Max $5000</h3>
+<input id="wdAmt" type="number" placeholder="Enter $5 - $5000">
+<button class="stop" onclick="withdraw()">Withdraw</button>
+<p id="walletMsg"></p>
 </div>
 
 <script>
-function startApp(){
-  document.getElementById('welcome').style.display='none';
-  document.getElementById('main').style.display='block';
-}
-function goBack(){
-  document.getElementById('main').style.display='none';
-  document.getElementById('welcome').style.display='block';
-}
-</script>
+let pairs = ["XAUUSD","EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","NZDUSD","EURGBP","EURJPY","GBPJPY","USDCHF","XAGUSD","US30","NAS100","GBPCHF"];
+let currentPair = "XAUUSD";
+let currentTF = "5m";
+let botOn = false;
 
+function renderPairs(){
+  let html="";
+  pairs.forEach(p=>{
+    html+=`<div class="pair ${p===currentPair?'active':''}" onclick="selectPair('${p}')"><span>${p}</span><span>${(Math.random()*100+1000).toFixed(2)}</span></div>`;
+  });
+  document.getElementById("pairs").innerHTML=html;
+}
+function selectPair(p){ currentPair=p; document.getElementById("currentPair").innerText=p; document.getElementById("chartText").innerText=p+" - "+currentTF+" Chart Loading..."; renderPairs(); updateSignal(); }
+function setTF(tf,btn){ currentTF=tf; document.getElementById("currentTF").innerText=tf; document.querySelectorAll(".tf button").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); document.getElementById("chartText").innerText=currentPair+" - "+tf+" Chart Loading..."; }
+
+function updateSignal(){
+  // Demo signal - Real logic is in bot.py (Sweep + Displacement + CE inside code)
+  let isSell = Math.random()>0.5;
+  if(isSell){
+    document.getElementById("signal").innerHTML='<span class="signal-sell">🔴 SELL</span>';
+    document.getElementById("tgMsg").innerText=`🔴 SELL: ${currentPair}\n🏁 ENTRY: 7391.5\n🚫 SL: 7394.5\n❗ TP1: 7387.0\n‼️ TP2: 7384.2`;
+  } else {
+    document.getElementById("signal").innerHTML='<span class="signal-buy">🟢 BUY</span>';
+    document.getElementById("tgMsg").innerText=`🟢 BUY: ${currentPair}\n🏁 ENTRY: 7386.5\n🚫 SL: 7383.5\n❗ TP1: 7390.0\n‼️ TP2: 7393.9`;
+  }
+}
+function startBot(){ botOn=true; document.getElementById("botStatus").innerText="Bot: ON - Auto Trading "+currentPair+" - "+document.getElementById("mode").value; alert("Bot Started - "+document.getElementById("mode").value); }
+function stopBot(){ botOn=false; document.getElementById("botStatus").innerText="Bot: OFF"; }
+function copyTG(){ navigator.clipboard.writeText(document.getElementById("tgMsg").innerText); alert("Copied"); }
+function deposit(){
+  let v=Number(document.getElementById("depAmt").value);
+  if(v<5||v>1000){ document.getElementById("walletMsg").innerText="Deposit must be $5 - $1000"; return; }
+  document.getElementById("walletMsg").innerText="Deposit $"+v+" Success";
+}
+function withdraw(){
+  let v=Number(document.getElementById("wdAmt").value);
+  if(v<5||v>5000){ document.getElementById("walletMsg").innerText="Withdraw must be $5 - $5000"; return; }
+  document.getElementById("walletMsg").innerText="Withdraw $"+v+" Request Sent";
+}
+renderPairs(); updateSignal();
+</script>
 </body>
 </html>
